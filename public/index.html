@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="HelpDesk Pro - Complaint and Support Ticket Management System">
+  <title>HelpDesk Pro — Support Ticket & Complaint Management</title>
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <a href="#main-content" class="visually-hidden-focusable skip-link">Skip to main content</a>
+
+  <!-- Live regions for screen reader status & toast alerts -->
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  <div id="toast-container" class="toast-container position-fixed top-0 end-0 p-3" aria-live="polite"></div>
+
+  <!-- Auth Shell (shown when signed out) -->
+  <div id="auth-shell" class="auth-shell d-none"></div>
+
+  <!-- App Shell (shown when signed in) -->
+  <div id="app-shell" class="app-shell d-none">
+    <!-- Desktop Sidebar -->
+    <aside class="app-sidebar d-none d-lg-flex flex-column" aria-label="Primary navigation">
+      <div class="sidebar-brand">
+        <span class="brand-mark" aria-hidden="true"><i class="bi bi-headset"></i></span>
+        <div class="brand-text">
+          <span class="brand-title">HelpDesk Pro</span>
+          <span class="brand-subtitle">Ticket Management</span>
+        </div>
+      </div>
+      <nav id="desktop-nav" class="sidebar-nav flex-grow-1" aria-label="Sidebar menu"></nav>
+      <div class="sidebar-footer">
+        <div class="user-mini-card" id="sidebar-user-card"></div>
+      </div>
+    </aside>
+
+    <!-- Mobile Offcanvas Sidebar -->
+    <div class="offcanvas offcanvas-start app-offcanvas" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
+      <div class="offcanvas-header border-bottom border-secondary-subtle">
+        <div class="d-flex align-items-center gap-2" id="mobileSidebarLabel">
+          <span class="brand-mark" aria-hidden="true"><i class="bi bi-headset"></i></span>
+          <span class="fw-bold text-white fs-5">HelpDesk Pro</span>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close navigation menu"></button>
+      </div>
+      <div class="offcanvas-body d-flex flex-column p-0">
+        <nav id="mobile-nav" class="sidebar-nav flex-grow-1" aria-label="Mobile menu"></nav>
+      </div>
+    </div>
+
+    <!-- Main Column -->
+    <div class="app-main-wrap">
+      <header class="app-topbar">
+        <div class="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
+          <button class="btn btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-controls="mobileSidebar" aria-label="Open navigation menu">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <search class="topbar-search d-none d-md-block">
+            <form id="global-search-form" class="position-relative" role="search">
+              <label for="global-search-input" class="visually-hidden">Search tickets by number or keyword</label>
+              <i class="bi bi-search search-icon" aria-hidden="true"></i>
+              <input
+                type="search"
+                id="global-search-input"
+                name="q"
+                class="form-control form-control-sm topbar-search-input"
+                placeholder="Search ticket # (e.g. HD-2026-0001) or keyword..."
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+              >
+            </form>
+          </search>
+        </div>
+        <div class="d-flex align-items-center gap-2 gap-sm-3">
+          <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1 fw-medium" data-nav="#/submit">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            <span class="d-none d-sm-inline">New Ticket</span>
+          </button>
+          <div class="dropdown">
+            <button class="btn btn-light btn-sm border d-flex align-items-center gap-2 dropdown-toggle user-menu-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <span class="user-avatar-sm" id="topbar-avatar" aria-hidden="true">U</span>
+              <span class="d-none d-sm-inline text-truncate" style="max-width: 140px;" id="topbar-username">User</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm border">
+              <li class="px-3 py-2 border-bottom">
+                <div class="fw-semibold small" id="dropdown-fullname">User Name</div>
+                <div class="text-muted small text-truncate" style="max-width: 220px;" id="dropdown-email">email</div>
+                <div class="mt-1" id="dropdown-role-badge"></div>
+              </li>
+              <li><button type="button" class="dropdown-item small py-2" data-nav="#/tickets"><i class="bi bi-ticket-detailed me-2"></i>Tickets &amp; History</button></li>
+              <li><button type="button" class="dropdown-item small py-2" data-nav="#/submit"><i class="bi bi-plus-circle me-2"></i>Submit Request</button></li>
+              <li><hr class="dropdown-divider my-1"></li>
+              <li><button type="button" class="dropdown-item small py-2 text-danger" id="btn-sign-out"><i class="bi bi-box-arrow-right me-2"></i>Sign out</button></li>
+            </ul>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content" class="app-content" tabindex="-1">
+        <div class="text-center py-5 text-muted">
+          <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+          Loading HelpDesk Pro...
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Reusable Admin Modal Placeholder -->
+  <div class="modal fade" id="appModal" tabindex="-1" aria-labelledby="appModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header">
+          <h2 class="modal-title h5 fw-semibold" id="appModalTitle">Modal Title</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="appModalBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/vendor/bootstrap.bundle.min.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
