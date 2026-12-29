@@ -119,7 +119,7 @@ export default function AgentTicketDetailPage() {
 
   if (loading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500 dark:bg-slate-950 dark:text-slate-400">
         Loading...
       </div>
     );
@@ -138,45 +138,45 @@ export default function AgentTicketDetailPage() {
       actions={
         <Link
           href="/agent"
-          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         >
           Back to Queue
         </Link>
       }
     >
       {error && (
-        <div className="mb-4 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300">
           {error}
         </div>
       )}
 
       {fetching || !detail ? (
-        <div className="p-8 text-center text-sm text-slate-500">
+        <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
           {fetching ? 'Loading ticket workspace...' : 'Ticket not found.'}
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
-            <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <StatusBadge status={detail.ticket.status} />
                 <PriorityBadge priority={detail.ticket.priority} />
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
+                <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                   {detail.ticket.category}
                 </span>
                 {detail.ticket.sla_due_at && (
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
                     SLA due: {new Date(detail.ticket.sla_due_at).toLocaleString()}
                   </span>
                 )}
               </div>
-              <p className="whitespace-pre-wrap text-sm text-slate-800">
+              <p className="whitespace-pre-wrap text-sm text-slate-800 dark:text-slate-200">
                 {detail.ticket.description}
               </p>
             </div>
 
             <div>
-              <h2 className="mb-3 text-base font-semibold text-slate-900">
+              <h2 className="mb-3 text-base font-semibold text-slate-900 dark:text-white">
                 Conversation & Internal Notes
               </h2>
               <MessageThread
@@ -188,20 +188,23 @@ export default function AgentTicketDetailPage() {
           </div>
 
           <div className="space-y-6">
-            <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-              <h3 className="text-sm font-semibold text-slate-900">
+            <div
+              data-tour="ticket-controls"
+              className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+            >
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                 Ticket Controls
               </h3>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">
+                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Assigned Agent
                 </label>
                 <select
                   disabled={savingMeta}
                   value={detail.ticket.assigned_agent_id || ''}
                   onChange={(e) => handleAssign(e.target.value)}
-                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none disabled:opacity-50"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 >
                   <option value="">Unassigned</option>
                   {agents.map((agent) => (
@@ -217,7 +220,7 @@ export default function AgentTicketDetailPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">
+                <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Priority
                 </label>
                 <select
@@ -226,7 +229,7 @@ export default function AgentTicketDetailPage() {
                   onChange={(e) =>
                     handlePriorityChange(e.target.value as TicketPriority)
                   }
-                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none disabled:opacity-50"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 >
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>
@@ -236,7 +239,7 @@ export default function AgentTicketDetailPage() {
               </div>
 
               <div>
-                <label className="mb-2 block text-xs font-medium text-slate-600">
+                <label className="mb-2 block text-xs font-medium text-slate-600 dark:text-slate-400">
                   Status Workflow
                 </label>
                 <StatusTransitionBar
@@ -247,7 +250,7 @@ export default function AgentTicketDetailPage() {
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <AttachmentDropzone
                 attachments={detail.attachments}
                 currentUserId={user.id}
@@ -257,8 +260,8 @@ export default function AgentTicketDetailPage() {
               />
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-              <h3 className="text-sm font-semibold text-slate-900">
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                 Status History Timeline
               </h3>
               <StatusHistoryTimeline history={detail.status_history} />

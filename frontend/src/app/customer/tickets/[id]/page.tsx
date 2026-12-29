@@ -73,7 +73,7 @@ export default function CustomerTicketDetailPage() {
 
   if (loading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500 dark:bg-slate-950 dark:text-slate-400">
         Loading...
       </div>
     );
@@ -88,36 +88,38 @@ export default function CustomerTicketDetailPage() {
       actions={
         <Link
           href="/customer"
-          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         >
           Back to My Tickets
         </Link>
       }
     >
       {fetching ? (
-        <div className="p-8 text-center text-sm text-slate-500">Loading ticket...</div>
+        <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+          Loading ticket...
+        </div>
       ) : error || !detail ? (
-        <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300">
           {error || 'Ticket not found.'}
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
-            <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <StatusBadge status={detail.ticket.status} />
                 <PriorityBadge priority={detail.ticket.priority} />
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
                   Created {new Date(detail.ticket.created_at).toLocaleString()}
                 </span>
               </div>
-              <p className="whitespace-pre-wrap text-sm text-slate-800">
+              <p className="whitespace-pre-wrap text-sm text-slate-800 dark:text-slate-200">
                 {detail.ticket.description}
               </p>
             </div>
 
             <div>
-              <h2 className="mb-3 text-base font-semibold text-slate-900">
+              <h2 className="mb-3 text-base font-semibold text-slate-900 dark:text-white">
                 Conversation
               </h2>
               <MessageThread
@@ -129,8 +131,10 @@ export default function CustomerTicketDetailPage() {
           </div>
 
           <div className="space-y-6">
-            <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-              <h3 className="text-sm font-semibold text-slate-900">Actions</h3>
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                Actions
+              </h3>
               <StatusTransitionBar
                 currentStatus={detail.ticket.status}
                 userRole={user.role}
@@ -138,7 +142,7 @@ export default function CustomerTicketDetailPage() {
               />
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <AttachmentDropzone
                 attachments={detail.attachments}
                 currentUserId={user.id}
@@ -148,8 +152,8 @@ export default function CustomerTicketDetailPage() {
               />
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-              <h3 className="text-sm font-semibold text-slate-900">
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                 Status History
               </h3>
               <StatusHistoryTimeline history={detail.status_history} />

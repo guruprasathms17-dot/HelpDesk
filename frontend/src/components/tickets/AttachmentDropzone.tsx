@@ -70,14 +70,14 @@ export function AttachmentDropzone({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-slate-900">
+        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
           Attachments ({attachments.length})
         </h3>
         <button
           type="button"
           disabled={uploading}
           onClick={() => inputRef.current?.click()}
-          className="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          className="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         >
           {uploading ? 'Uploading...' : 'Upload file'}
         </button>
@@ -90,16 +90,22 @@ export function AttachmentDropzone({
         />
       </div>
 
-      <p className="text-[11px] text-slate-500">
+      <p className="text-[11px] text-slate-500 dark:text-slate-400">
         Allowed: PDF, PNG, JPG, TXT (max 5 MB)
       </p>
 
-      {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
+      {error && (
+        <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
+          {error}
+        </p>
+      )}
 
       {attachments.length === 0 ? (
-        <p className="text-xs italic text-slate-400">No files attached yet.</p>
+        <p className="text-xs italic text-slate-400 dark:text-slate-500">
+          No files attached yet.
+        </p>
       ) : (
-        <ul className="divide-y divide-slate-200 rounded-md border border-slate-200 bg-slate-50">
+        <ul className="divide-y divide-slate-200 rounded-md border border-slate-200 bg-slate-50 dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-800/60">
           {attachments.map((att) => {
             const canDelete =
               currentUserRole !== 'customer' || att.uploaded_by === currentUserId;
@@ -113,11 +119,11 @@ export function AttachmentDropzone({
                     href={`${BACKEND_ORIGIN}${att.file_url}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="block truncate font-medium text-blue-700 hover:underline"
+                    className="block truncate font-medium text-blue-700 hover:underline dark:text-blue-400"
                   >
                     {att.file_name}
                   </a>
-                  <span className="text-slate-500">
+                  <span className="text-slate-500 dark:text-slate-400">
                     {formatBytes(att.file_size_bytes)}
                     {att.uploaded_by_name ? ` • ${att.uploaded_by_name}` : ''}
                   </span>
@@ -126,7 +132,7 @@ export function AttachmentDropzone({
                   <button
                     type="button"
                     onClick={() => handleDelete(att.id)}
-                    className="shrink-0 text-rose-600 hover:underline"
+                    className="shrink-0 text-rose-600 hover:underline dark:text-rose-400"
                   >
                     Delete
                   </button>

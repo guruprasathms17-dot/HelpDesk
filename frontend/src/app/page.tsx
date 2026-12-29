@@ -30,8 +30,8 @@ export default function HomePage() {
   }, [router]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">
-      Loading HelpDesk Pro...
+    <div className="flex min-h-screen items-center justify-center bg-resolvedesk-cloud text-sm text-slate-500 dark:bg-dark-canvas dark:text-slate-400">
+      Loading ResolveDesk...
     </div>
   );
 }

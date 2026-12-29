@@ -1,8 +1,7 @@
 {
-  "/agent/page": "app/agent/page.js",
+  "/page": "app/page.js",
   "/(auth)/login/page": "app/(auth)/login/page.js",
-  "/agent/tickets/[id]/page": "app/agent/tickets/[id]/page.js",
-  "/customer/page": "app/customer/page.js",
-  "/customer/tickets/[id]/page": "app/customer/tickets/[id]/page.js",
-  "/customer/new/page": "app/customer/new/page.js"
+  "/agent/page": "app/agent/page.js",
+  "/admin/users/page": "app/admin/users/page.js",
+  "/customer/page": "app/customer/page.js"
 }
