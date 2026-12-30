@@ -1,23 +1,6 @@
-# Runtime SQLite database & WAL files (auto-created & seeded on startup)
-data/
-*.db
-*.db-wal
-*.db-shm
-
-# Uploaded user attachments (auto-created on startup)
-uploads/
-
-# Dependencies & logs
+.neon
 node_modules/
-npm-debug.log*
-*.log
-
-# Environment variables & secrets
+.env.local
 .env
-.env.*
-
-# OS & editor files
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
+backend/.env
+frontend/.next/
