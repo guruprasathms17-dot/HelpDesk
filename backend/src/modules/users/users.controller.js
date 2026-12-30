@@ -19,7 +19,30 @@ async function updateUserRole(req, res, next) {
   }
 }
 
+async function getCurrentUserSettings(req, res, next) {
+  try {
+    const settings = await usersService.getCurrentUserSettings(req.user.id);
+    return res.status(200).json({ settings });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function updateCurrentUserSettings(req, res, next) {
+  try {
+    const settings = await usersService.updateCurrentUserSettings(
+      req.user.id,
+      req.body || {}
+    );
+    return res.status(200).json({ settings });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   listUsers,
   updateUserRole,
+  getCurrentUserSettings,
+  updateCurrentUserSettings,
 };

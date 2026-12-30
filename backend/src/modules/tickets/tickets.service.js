@@ -68,33 +68,35 @@ async function listTickets(filters, user) {
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
-  const countResult = await db.query(
-    `SELECT COUNT(*)::int AS total
-     FROM tickets t
-     ${whereClause}`,
-    params
-  );
+  const listParams = [...params, limit, offset];
+  const limitParam = listParams.length - 1;
+  const offsetParam = listParams.length;
+
+  const [countResult, listResult] = await Promise.all([
+    db.query(
+      `SELECT COUNT(*)::int AS total
+       FROM tickets t
+       ${whereClause}`,
+      params
+    ),
+    db.query(
+      `SELECT
+         t.*,
+         c.full_name AS customer_name,
+         c.email AS customer_email,
+         a.full_name AS assigned_agent_name,
+         a.email AS assigned_agent_email
+       FROM tickets t
+       JOIN users c ON c.id = t.customer_id
+       LEFT JOIN users a ON a.id = t.assigned_agent_id
+       ${whereClause}
+       ORDER BY t.updated_at DESC
+       LIMIT $${limitParam} OFFSET $${offsetParam}`,
+      listParams
+    ),
+  ]);
   const total = countResult.rows[0].total;
-
-  params.push(limit, offset);
-  const limitParam = params.length - 1;
-  const offsetParam = params.length;
-
-  const { rows } = await db.query(
-    `SELECT
-       t.*,
-       c.full_name AS customer_name,
-       c.email AS customer_email,
-       a.full_name AS assigned_agent_name,
-       a.email AS assigned_agent_email
-     FROM tickets t
-     JOIN users c ON c.id = t.customer_id
-     LEFT JOIN users a ON a.id = t.assigned_agent_id
-     ${whereClause}
-     ORDER BY t.updated_at DESC
-     LIMIT $${limitParam} OFFSET $${offsetParam}`,
-    params
-  );
+  const { rows } = listResult;
 
   return {
     tickets: rows,

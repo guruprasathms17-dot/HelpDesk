@@ -38,17 +38,18 @@ cp .env.example .env
 npm install
 ```
 
-Apply the schema and seed data. Choose **either** option:
+Apply the schema, backward-compatible account preference migration, and seed data. Choose **either** option:
 
 **Option A — Using Node.js (works on Windows even without `psql`):**
 ```bash
 node src/migrations/run-migrations.js
 ```
-> This executes `001_init.sql` and `seed.sql` and sets a freshly hashed bcrypt password (`Password123!`) for all demo accounts.
+> This executes `001_init.sql`, `002_performance_and_tour_pref.sql`, and `seed.sql`, and sets a freshly hashed bcrypt password (`Password123!`) for all demo accounts.
 
 **Option B — Using `psql` via Docker:**
 ```bash
 docker exec -i helpdesk_pro_db psql -U helpdesk -d helpdesk_pro < src/migrations/001_init.sql
+docker exec -i helpdesk_pro_db psql -U helpdesk -d helpdesk_pro < src/migrations/002_performance_and_tour_pref.sql
 docker exec -i helpdesk_pro_db psql -U helpdesk -d helpdesk_pro < src/migrations/seed.sql
 ```
 *(If using Option B, note that the static hash in `seed.sql` should be generated for `Password123!` via `node -e "console.log(require('bcryptjs').hashSync('Password123!', 10))"` or updated by running Option A.)*

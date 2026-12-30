@@ -24,6 +24,8 @@ All endpoints return JSON. Errors follow:
 | Method | Endpoint | Auth / Role | Description |
 | --- | --- | --- | --- |
 | GET | `/api/v1/users?role=agent` | `agent`, `admin` | Lists users, optionally filtered by `role` |
+| GET | `/api/v1/users/me/settings` | Bearer | Returns the authenticated user's workspace-tour preferences |
+| PATCH | `/api/v1/users/me/settings` | Bearer | Updates the authenticated user's `automatic_tour_enabled` preference |
 | PATCH | `/api/v1/users/:id/role` | `admin` | Updates a user's role (`customer`, `agent`, `admin`) |
 
 ## Tickets

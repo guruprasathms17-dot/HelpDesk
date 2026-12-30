@@ -63,8 +63,49 @@ async function updateUserRole(targetUserId, newRole, actingAdminId) {
   return rows[0];
 }
 
+async function getCurrentUserSettings(userId) {
+  const { rows } = await db.query(
+    `SELECT automatic_tour_enabled
+     FROM users
+     WHERE id = $1`,
+    [userId]
+  );
+
+  if (rows.length === 0) {
+    throw new HttpError(404, 'UserNotFound', 'Authenticated user record was not found.');
+  }
+
+  return { automatic_tour_enabled: rows[0].automatic_tour_enabled };
+}
+
+async function updateCurrentUserSettings(userId, settings) {
+  if (typeof settings.automatic_tour_enabled !== 'boolean') {
+    throw new HttpError(
+      400,
+      'ValidationError',
+      'automatic_tour_enabled must be a boolean.'
+    );
+  }
+
+  const { rows } = await db.query(
+    `UPDATE users
+     SET automatic_tour_enabled = $1, updated_at = NOW()
+     WHERE id = $2
+     RETURNING automatic_tour_enabled`,
+    [settings.automatic_tour_enabled, userId]
+  );
+
+  if (rows.length === 0) {
+    throw new HttpError(404, 'UserNotFound', 'Authenticated user record was not found.');
+  }
+
+  return { automatic_tour_enabled: rows[0].automatic_tour_enabled };
+}
+
 module.exports = {
   VALID_ROLES,
   listUsers,
   updateUserRole,
+  getCurrentUserSettings,
+  updateCurrentUserSettings,
 };

@@ -68,7 +68,7 @@ export default function CustomerDashboardPage() {
       actions={
         <Link
           href="/customer/new"
-          data-tour="new-ticket"
+          data-tour="new-ticket-cta"
           className="rounded-lg bg-resolvedesk-navy px-4 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-[#173a5c] dark:bg-resolvedesk-sky dark:text-resolvedesk-navy dark:hover:bg-sky-400"
         >
           + New Ticket
@@ -104,17 +104,19 @@ export default function CustomerDashboardPage() {
         </div>
       )}
 
-      {fetching ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-          Loading tickets...
-        </div>
-      ) : (
-        <TicketTable
-          tickets={tickets}
-          baseHref="/customer/tickets"
-          emptyMessage="You have not created any support tickets yet."
-        />
-      )}
+      <div data-tour="ticket-list" aria-busy={fetching}>
+        {fetching ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+            Loading tickets...
+          </div>
+        ) : (
+          <TicketTable
+            tickets={tickets}
+            baseHref="/customer/tickets"
+            emptyMessage="You have not created any support tickets yet."
+          />
+        )}
+      </div>
     </AppShell>
   );
 }

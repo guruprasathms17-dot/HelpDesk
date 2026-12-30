@@ -6,6 +6,12 @@ export const BACKEND_ORIGIN =
 
 const TOKEN_STORAGE_KEY = 'helpdesk_pro_token';
 const USER_STORAGE_KEY = 'helpdesk_pro_user';
+const WORKSPACE_TOUR_REQUEST_KEY = 'resolvedesk_workspace_tour_request';
+let inMemoryWorkspaceTourRequest: {
+  userId: string;
+  force: boolean;
+  stepIndex: number;
+} | null = null;
 
 export class ApiError extends Error {
   status: number;
@@ -27,12 +33,79 @@ export function setAuthSession(token: string, user: unknown): void {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
   window.localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+
+  if (user && typeof user === 'object') {
+    const userId = (user as { id?: unknown }).id;
+    if (typeof userId === 'string') {
+      requestWorkspaceTour(userId);
+    }
+  }
+}
+
+export function requestWorkspaceTour(
+  userId: string,
+  force = false,
+  stepIndex = 0
+): boolean {
+  if (typeof window === 'undefined') return false;
+  inMemoryWorkspaceTourRequest = { userId, force, stepIndex };
+  try {
+    window.sessionStorage.setItem(
+      WORKSPACE_TOUR_REQUEST_KEY,
+      JSON.stringify({ userId, force, stepIndex })
+    );
+  } catch {
+    // Keep the one-navigation request in memory if browser storage is unavailable.
+  }
+  return true;
+}
+
+export function consumeWorkspaceTourRequest(
+  userId: string
+): { force: boolean; stepIndex: number } | null {
+  if (typeof window === 'undefined') return null;
+  if (inMemoryWorkspaceTourRequest) {
+    const request = inMemoryWorkspaceTourRequest;
+    inMemoryWorkspaceTourRequest = null;
+    try {
+      window.sessionStorage.removeItem(WORKSPACE_TOUR_REQUEST_KEY);
+    } catch {
+      // The request has already been consumed in memory.
+    }
+    return request.userId === userId
+      ? { force: request.force, stepIndex: request.stepIndex }
+      : null;
+  }
+
+  try {
+    const raw = window.sessionStorage.getItem(WORKSPACE_TOUR_REQUEST_KEY);
+    if (!raw) return null;
+    window.sessionStorage.removeItem(WORKSPACE_TOUR_REQUEST_KEY);
+
+    const request = JSON.parse(raw) as {
+      userId?: unknown;
+      force?: unknown;
+      stepIndex?: unknown;
+    };
+    if (request.userId !== userId) return null;
+    return {
+      force: request.force === true,
+      stepIndex:
+        typeof request.stepIndex === 'number' && Number.isInteger(request.stepIndex)
+          ? Math.max(0, request.stepIndex)
+          : 0,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function clearAuthSession(): void {
   if (typeof window === 'undefined') return;
+  inMemoryWorkspaceTourRequest = null;
   window.localStorage.removeItem(TOKEN_STORAGE_KEY);
   window.localStorage.removeItem(USER_STORAGE_KEY);
+  window.sessionStorage.removeItem(WORKSPACE_TOUR_REQUEST_KEY);
 }
 
 interface RequestOptions extends RequestInit {

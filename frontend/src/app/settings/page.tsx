@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import { useTheme } from '@/components/theme/ThemeProvider';
-import { getTourStorageKey } from '@/components/tour/GuidedTour';
 import { useAuth } from '@/hooks/useAuth';
+import { apiRequest, requestWorkspaceTour } from '@/lib/apiClient';
 
 interface LocalProfilePrefs {
   displayName: string;
@@ -25,7 +25,10 @@ export default function SettingsPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-  const [tourCompleted, setTourCompleted] = useState(false);
+  const [tourEnabled, setTourEnabled] = useState(true);
+  const [tourSettingsLoading, setTourSettingsLoading] = useState(true);
+  const [tourSettingsSaving, setTourSettingsSaving] = useState(false);
+  const [tourError, setTourError] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
   const [avatarError, setAvatarError] = useState('');
 
@@ -40,12 +43,30 @@ export default function SettingsPage() {
         if (parsed.displayName) setDisplayName(parsed.displayName);
         if (parsed.avatarDataUrl) setAvatarPreview(parsed.avatarDataUrl);
       }
-      setTourCompleted(
-        Boolean(window.localStorage.getItem(getTourStorageKey(user.role)))
-      );
     } catch {
       // ignore storage errors
     }
+
+    let active = true;
+    setTourSettingsLoading(true);
+    apiRequest<{ settings: { automatic_tour_enabled: boolean } }>('/users/me/settings')
+      .then(({ settings }) => {
+        if (active) setTourEnabled(settings.automatic_tour_enabled);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setTourError(
+            error instanceof Error ? error.message : 'Unable to load tour settings.'
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setTourSettingsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [user]);
 
   if (loading || !user) {
@@ -106,12 +127,32 @@ export default function SettingsPage() {
     }
   }
 
+  async function handleTourPreferenceChange(enabled: boolean) {
+    setTourSettingsSaving(true);
+    setTourError('');
+    try {
+      const { settings } = await apiRequest<{
+        settings: { automatic_tour_enabled: boolean };
+      }>('/users/me/settings', {
+        method: 'PATCH',
+        body: JSON.stringify({ automatic_tour_enabled: enabled }),
+      });
+      setTourEnabled(settings.automatic_tour_enabled);
+    } catch (error) {
+      setTourError(
+        error instanceof Error ? error.message : 'Unable to save tour settings.'
+      );
+    } finally {
+      setTourSettingsSaving(false);
+    }
+  }
+
   function handleReplayTour() {
     if (!user) return;
-    try {
-      window.localStorage.removeItem(getTourStorageKey(user.role));
-    } catch {
-      // ignore storage errors
+    setTourError('');
+    if (!requestWorkspaceTour(user.id, true)) {
+      setTourError('Unable to prepare the tour in this browser session.');
+      return;
     }
     router.push(workspaceHref);
   }
@@ -311,18 +352,34 @@ export default function SettingsPage() {
                 </h2>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
-                    tourCompleted
+                    tourEnabled
                       ? 'bg-resolvedesk-emerald-bg text-resolvedesk-emerald-text dark:bg-emerald-950/70 dark:text-emerald-300'
-                      : 'bg-resolvedesk-sky-bg text-resolvedesk-sky-text dark:bg-sky-950/70 dark:text-sky-300'
+                      : 'bg-slate-100 text-slate-600 dark:bg-dark-elevated dark:text-slate-300'
                   }`}
                 >
-                  {tourCompleted ? 'Completed' : 'Ready'}
+                  {tourEnabled ? 'Automatic On' : 'Automatic Off'}
                 </span>
               </div>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Replay the interactive step-by-step walkthrough tailored for your{' '}
-                <span className="font-semibold capitalize">{user.role}</span> workspace.
+                Choose whether the walkthrough starts after each successful login. This preference
+                applies only to your account.
               </p>
+              <label className="mt-4 inline-flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={tourEnabled}
+                  disabled={tourSettingsLoading || tourSettingsSaving || Boolean(tourError)}
+                  onChange={(event) => handleTourPreferenceChange(event.target.checked)}
+                  className="h-4 w-4 rounded border-resolvedesk-border text-resolvedesk-sky focus:ring-resolvedesk-sky"
+                />
+                Enable Automatic Guide Tour
+                {tourSettingsSaving && <span className="text-slate-400">Saving...</span>}
+              </label>
+              {tourError && (
+                <p role="alert" className="mt-2 text-xs font-medium text-rose-600 dark:text-rose-400">
+                  {tourError}
+                </p>
+              )}
             </div>
 
             <button
@@ -334,7 +391,7 @@ export default function SettingsPage() {
                 <circle cx="12" cy="12" r="10" />
                 <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
               </svg>
-              Take Tour
+              Restart Tour
             </button>
           </div>
         </div>

@@ -309,24 +309,26 @@ export default function AgentQueuePage() {
         </div>
       )}
 
-      {fetching ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-          Loading ticket queue...
-        </div>
-      ) : isAdmin ? (
-        <TicketTable
-          tickets={tickets}
-          baseHref="/agent/tickets"
-          showCustomerColumn
-          emptyMessage="No tickets match the current filters."
-        />
-      ) : (
-        <TicketCardGrid
-          tickets={tickets}
-          baseHref="/agent/tickets"
-          emptyMessage="No tickets match the current filters."
-        />
-      )}
+      <div data-tour="ticket-list" aria-busy={fetching}>
+        {fetching ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+            Loading ticket queue...
+          </div>
+        ) : isAdmin ? (
+          <TicketTable
+            tickets={tickets}
+            baseHref="/agent/tickets"
+            showCustomerColumn
+            emptyMessage="No tickets match the current filters."
+          />
+        ) : (
+          <TicketCardGrid
+            tickets={tickets}
+            baseHref="/agent/tickets"
+            emptyMessage="No tickets match the current filters."
+          />
+        )}
+      </div>
     </AppShell>
   );
 }

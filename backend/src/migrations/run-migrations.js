@@ -1,5 +1,5 @@
 /**
- * Optional Node.js helper to apply 001_init.sql and seed.sql without needing `psql`.
+ * Optional Node.js helper to apply schema migrations and seed.sql without needing `psql`.
  * Also replaces the placeholder bcrypt hash in seed.sql with a freshly generated
  * hash for the dev password "Password123!" so demo logins always work immediately.
  *
@@ -16,6 +16,10 @@ const DEV_PASSWORD = process.env.SEED_PASSWORD || 'Password123!';
 async function run() {
   try {
     const initSql = fs.readFileSync(path.join(__dirname, '001_init.sql'), 'utf8');
+    const performanceAndTourSql = fs.readFileSync(
+      path.join(__dirname, '002_performance_and_tour_pref.sql'),
+      'utf8'
+    );
     let seedSql = fs.readFileSync(path.join(__dirname, 'seed.sql'), 'utf8');
 
     const freshHash = await bcrypt.hash(DEV_PASSWORD, 10);
@@ -23,6 +27,9 @@ async function run() {
 
     console.log('Running 001_init.sql...');
     await db.query(initSql);
+
+    console.log('Running 002_performance_and_tour_pref.sql...');
+    await db.query(performanceAndTourSql);
 
     console.log('Running seed.sql...');
     await db.query(seedSql);

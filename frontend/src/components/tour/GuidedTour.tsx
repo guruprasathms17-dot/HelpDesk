@@ -1,11 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { requestWorkspaceTour } from '@/lib/apiClient';
 import { UserRole } from '@/types/helpdesk';
 
 export interface TourStep {
   id: string;
   target?: string;
+  nextRouteSelector?: string;
+  returnToWorkspace?: string;
   title: string;
   description: string;
 }
@@ -14,47 +18,65 @@ const TOUR_STEPS_BY_ROLE: Record<UserRole, TourStep[]> = {
   customer: [
     {
       id: 'new-ticket',
-      target: '[data-tour="new-ticket"]',
+      target: '[data-tour="new-ticket-cta"]',
       title: 'Submit a New Ticket',
       description:
-        'Click here anytime to report an issue or submit a request. Pick a category and priority so our team can respond quickly.',
+        'Start a support request here. Add a clear description and choose a priority so our team can respond quickly.',
     },
     {
-      id: 'my-tickets',
-      target: '[data-tour="nav-customer"]',
-      title: 'Track My Tickets',
+      id: 'ticket-filters',
+      target: '[data-tour="queue-filters"]',
+      title: 'Find a Ticket',
       description:
-        'Use My Tickets to view all your active and past requests, filter by status, and search by ticket number or title.',
+        'Search by ticket number, title, or category, or filter your list by status.',
     },
     {
-      id: 'reply',
+      id: 'ticket-list',
+      target: '[data-tour="ticket-list"]',
+      title: 'Follow Your Requests',
+      description:
+        'Open one of your requests to review its status and timeline. Continue to the first ticket for a quick look at replies and attachments.',
+      nextRouteSelector: '[data-tour="ticket-list"] a[href]',
+    },
+    {
+      id: 'ticket-reply',
       target: '[data-tour="reply-area"]',
       title: 'Reply & Attach Files',
       description:
-        'Open any ticket to reply to your support agent, upload screenshots or PDFs, and check the full status timeline.',
+        'Reply to your support agent here and attach screenshots or documents to your request.',
+      returnToWorkspace: '/customer',
     },
   ],
   agent: [
+    {
+      id: 'status-tabs',
+      target: '[data-tour="status-tabs"]',
+      title: 'Status Tabs',
+      description:
+        'Switch between ticket statuses to focus on the work that needs your attention.',
+    },
     {
       id: 'queue-filters',
       target: '[data-tour="queue-filters"]',
       title: 'Queue Filters & Search',
       description:
-        'Quickly narrow down tickets by search text, priority, or assignee (including Unassigned and Assigned to me).',
+        'Narrow the queue by search text, priority, or assignee, including unassigned tickets and tickets assigned to you.',
     },
     {
-      id: 'status-controls',
-      target: '[data-tour="status-tabs"]',
-      title: 'Status Controls & Tabs',
+      id: 'ticket-list',
+      target: '[data-tour="ticket-list"]',
+      title: 'Work a Ticket',
       description:
-        'Switch between status tabs with live counts here, and open any ticket card to run workflow transitions and assign agents.',
+        'Open a ticket to review its history, assign an agent, and update its status. Continue to the first ticket to see the collaboration tools.',
+      nextRouteSelector: '[data-tour="ticket-list"] a[href]',
     },
     {
       id: 'internal-notes',
       target: '[data-tour="reply-area"]',
       title: 'Collaborate with Internal Notes',
       description:
-        'Inside any ticket workspace, toggle "Internal note" before sending to leave private agent-only context hidden from customers.',
+        'Use Internal note in the reply area to share private agent-only context that customers cannot see.',
+      returnToWorkspace: '/agent',
     },
   ],
   admin: [
@@ -82,13 +104,11 @@ const TOUR_STEPS_BY_ROLE: Record<UserRole, TourStep[]> = {
   ],
 };
 
-export function getTourStorageKey(role: UserRole): string {
-  return `helpdesk_pro_tour_seen_${role}`;
-}
-
 interface GuidedTourProps {
   role: UserRole;
+  userId: string;
   open: boolean;
+  initialStepIndex?: number;
   onClose: () => void;
 }
 
@@ -101,22 +121,43 @@ interface TargetRect {
 
 const PADDING = 8;
 
-export function GuidedTour({ role, open, onClose }: GuidedTourProps) {
+export function GuidedTour({
+  role,
+  userId,
+  open,
+  initialStepIndex = 0,
+  onClose,
+}: GuidedTourProps) {
+  const router = useRouter();
   const steps = TOUR_STEPS_BY_ROLE[role] || [];
-  const [stepIndex, setStepIndex] = useState(0);
+  const [stepIndex, setStepIndex] = useState(initialStepIndex);
   const [rect, setRect] = useState<TargetRect | null>(null);
+  const [tooltipHeight, setTooltipHeight] = useState(220);
+  const [ticketNavigationLoading, setTicketNavigationLoading] = useState(false);
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
 
   const currentStep = steps[stepIndex];
 
   const markSeenAndClose = useCallback(() => {
-    try {
-      window.localStorage.setItem(getTourStorageKey(role), 'true');
-    } catch {
-      // ignore storage errors
-    }
     setStepIndex(0);
     onClose();
-  }, [onClose, role]);
+  }, [onClose]);
+
+  const navigateToTicketDetail = useCallback(() => {
+    const href = currentStep?.nextRouteSelector
+      ? document
+          .querySelector<HTMLAnchorElement>(currentStep.nextRouteSelector)
+          ?.getAttribute('href')
+      : null;
+    const expectedPrefix = role === 'customer' ? '/customer/tickets/' : '/agent/tickets/';
+    if (!href || !href.startsWith(expectedPrefix)) {
+      markSeenAndClose();
+      return;
+    }
+
+    requestWorkspaceTour(userId, true, stepIndex + 1);
+    router.push(href);
+  }, [currentStep, markSeenAndClose, role, router, stepIndex, userId]);
 
   useEffect(() => {
     if (!open) {
@@ -125,6 +166,17 @@ export function GuidedTour({ role, open, onClose }: GuidedTourProps) {
       return;
     }
 
+    let frame = 0;
+    let hasScrolledToTarget = false;
+    let observedTarget: HTMLElement | null = null;
+
+    function scheduleMeasure() {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(measure);
+    }
+
+    const resizeObserver = new ResizeObserver(scheduleMeasure);
+
     function measure() {
       const selector = currentStep?.target;
       if (!selector) {
@@ -132,37 +184,98 @@ export function GuidedTour({ role, open, onClose }: GuidedTourProps) {
         return;
       }
 
-      const el = document.querySelector(selector) as HTMLElement | null;
+      const el = document.querySelector<HTMLElement>(selector);
       if (!el) {
+        if (observedTarget) {
+          resizeObserver.unobserve(observedTarget);
+          observedTarget = null;
+        }
         setRect(null);
         return;
       }
 
-      el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+      if (el !== observedTarget) {
+        if (observedTarget) resizeObserver.unobserve(observedTarget);
+        observedTarget = el;
+        resizeObserver.observe(el);
+      }
+
+      if (!hasScrolledToTarget) {
+        hasScrolledToTarget = true;
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+      }
       const box = el.getBoundingClientRect();
       if (box.width === 0 && box.height === 0) {
         setRect(null);
         return;
       }
 
+      const width = Math.min(box.width + PADDING * 2, window.innerWidth - 16);
+      const height = Math.min(box.height + PADDING * 2, window.innerHeight - 16);
       setRect({
-        top: Math.max(8, box.top - PADDING),
-        left: Math.max(8, box.left - PADDING),
-        width: box.width + PADDING * 2,
-        height: box.height + PADDING * 2,
+        top: Math.max(8, Math.min(box.top - PADDING, window.innerHeight - height - 8)),
+        left: Math.max(8, Math.min(box.left - PADDING, window.innerWidth - width - 8)),
+        width,
+        height,
       });
     }
 
-    const timer = window.setTimeout(measure, 120);
-    window.addEventListener('resize', measure);
-    window.addEventListener('scroll', measure, true);
+    measure();
+    const mutationObserver = new MutationObserver(scheduleMeasure);
+    mutationObserver.observe(document.body, {
+      attributes: true,
+      attributeFilter: ['class', 'style'],
+      childList: true,
+      subtree: true,
+    });
+    window.addEventListener('resize', scheduleMeasure);
+    window.addEventListener('scroll', scheduleMeasure, true);
 
     return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('resize', measure);
-      window.removeEventListener('scroll', measure, true);
+      window.cancelAnimationFrame(frame);
+      mutationObserver.disconnect();
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', scheduleMeasure);
+      window.removeEventListener('scroll', scheduleMeasure, true);
     };
   }, [currentStep?.target, open, stepIndex]);
+
+  useEffect(() => {
+    if (!open || !currentStep?.nextRouteSelector) {
+      setTicketNavigationLoading(false);
+      return;
+    }
+
+    const ticketList = document.querySelector<HTMLElement>('[data-tour="ticket-list"]');
+    if (!ticketList) {
+      setTicketNavigationLoading(false);
+      return;
+    }
+    const list = ticketList;
+
+    function updateLoadingState() {
+      setTicketNavigationLoading(list.getAttribute('aria-busy') === 'true');
+    }
+
+    updateLoadingState();
+    const observer = new MutationObserver(updateLoadingState);
+    observer.observe(list, {
+      attributes: true,
+      attributeFilter: ['aria-busy'],
+      childList: true,
+      subtree: true,
+    });
+    return () => observer.disconnect();
+  }, [currentStep?.nextRouteSelector, open, stepIndex]);
+
+  useEffect(() => {
+    if (!open || !tooltipRef.current) return;
+    const resizeObserver = new ResizeObserver(([entry]) => {
+      setTooltipHeight(entry.contentRect.height);
+    });
+    resizeObserver.observe(tooltipRef.current);
+    return () => resizeObserver.disconnect();
+  }, [open, stepIndex]);
 
   useEffect(() => {
     if (!open) return;
@@ -177,6 +290,24 @@ export function GuidedTour({ role, open, onClose }: GuidedTourProps) {
 
   const isFirst = stepIndex === 0;
   const isLast = stepIndex === steps.length - 1;
+  const backdropAreas = rect
+    ? [
+        { top: 0, left: 0, width: window.innerWidth, height: rect.top },
+        {
+          top: rect.top + rect.height,
+          left: 0,
+          width: window.innerWidth,
+          height: Math.max(0, window.innerHeight - rect.top - rect.height),
+        },
+        { top: rect.top, left: 0, width: rect.left, height: rect.height },
+        {
+          top: rect.top,
+          left: rect.left + rect.width,
+          width: Math.max(0, window.innerWidth - rect.left - rect.width),
+          height: rect.height,
+        },
+      ]
+    : [];
 
   // Compute safe tooltip position near the highlighted element (or centered fallback)
   let tooltipStyle: React.CSSProperties = {
@@ -188,7 +319,8 @@ export function GuidedTour({ role, open, onClose }: GuidedTourProps) {
   if (rect && typeof window !== 'undefined') {
     const tooltipWidth = Math.min(340, window.innerWidth - 32);
     const spaceBelow = window.innerHeight - (rect.top + rect.height);
-    const preferTop = spaceBelow < 210 && rect.top > 210;
+    const preferTop =
+      spaceBelow < tooltipHeight + 24 && rect.top >= tooltipHeight + 24;
 
     const idealLeft = rect.left;
     const clampedLeft = Math.max(
@@ -200,8 +332,13 @@ export function GuidedTour({ role, open, onClose }: GuidedTourProps) {
       width: tooltipWidth,
       left: clampedLeft,
       top: preferTop
-        ? Math.max(16, rect.top - 12)
-        : Math.min(window.innerHeight - 16, rect.top + rect.height + 12),
+        ? rect.top - 12
+        : Math.min(
+            rect.top + rect.height + 12,
+            Math.max(16, window.innerHeight - tooltipHeight - 16)
+          ),
+      maxHeight: 'calc(100vh - 2rem)',
+      overflowY: 'auto',
       transform: preferTop ? 'translateY(-100%)' : 'none',
     };
   }
@@ -220,6 +357,16 @@ export function GuidedTour({ role, open, onClose }: GuidedTourProps) {
           onClick={markSeenAndClose}
         />
       )}
+
+      {rect &&
+        backdropAreas.map((area, index) => (
+          <div
+            key={index}
+            className="fixed bg-slate-950/60 backdrop-blur-[1px]"
+            style={area}
+            onClick={markSeenAndClose}
+          />
+        ))}
 
       {/* Spotlight cutout around the active target element */}
       {rect && (
@@ -244,6 +391,7 @@ export function GuidedTour({ role, open, onClose }: GuidedTourProps) {
 
       {/* Tooltip card */}
       <div
+        ref={tooltipRef}
         className="tour-tooltip-enter fixed z-[60] w-[calc(100vw-2rem)] max-w-[340px] rounded-xl border border-resolvedesk-border bg-white p-5 shadow-2xl dark:border-dark-border dark:bg-dark-surface"
         style={tooltipStyle}
         onClick={(e) => e.stopPropagation()}
@@ -287,7 +435,15 @@ export function GuidedTour({ role, open, onClose }: GuidedTourProps) {
             {!isFirst && (
               <button
                 type="button"
-                onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
+                disabled={Boolean(currentStep.nextRouteSelector && ticketNavigationLoading)}
+                onClick={() => {
+                  if (currentStep.returnToWorkspace) {
+                    requestWorkspaceTour(userId, true, stepIndex - 1);
+                    router.push(currentStep.returnToWorkspace);
+                  } else {
+                    setStepIndex((i) => Math.max(0, i - 1));
+                  }
+                }}
                 className="rounded-lg border border-resolvedesk-border bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-resolvedesk-cloud dark:border-dark-border dark:bg-dark-elevated dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 Back
@@ -296,15 +452,23 @@ export function GuidedTour({ role, open, onClose }: GuidedTourProps) {
             <button
               type="button"
               onClick={() => {
-                if (isLast) {
+                if (currentStep.nextRouteSelector) {
+                  navigateToTicketDetail();
+                } else if (isLast) {
                   markSeenAndClose();
                 } else {
                   setStepIndex((i) => Math.min(steps.length - 1, i + 1));
                 }
               }}
-              className="rounded-lg bg-resolvedesk-navy px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[#173a5c] dark:bg-resolvedesk-sky dark:text-resolvedesk-navy dark:hover:bg-sky-400"
+              className="rounded-lg bg-resolvedesk-navy px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[#173a5c] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-resolvedesk-sky dark:text-resolvedesk-navy dark:hover:bg-sky-400"
             >
-              {isLast ? 'Finish' : 'Next'}
+              {currentStep.nextRouteSelector && ticketNavigationLoading
+                ? 'Loading tickets...'
+                : currentStep.nextRouteSelector
+                  ? 'Open Ticket'
+                : isLast
+                  ? 'Finish'
+                  : 'Next'}
             </button>
           </div>
         </div>

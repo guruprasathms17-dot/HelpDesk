@@ -3,7 +3,8 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { User } from '@/types/helpdesk';
 import { useTheme } from '@/components/theme/ThemeProvider';
-import { GuidedTour, getTourStorageKey } from '@/components/tour/GuidedTour';
+import { GuidedTour } from '@/components/tour/GuidedTour';
+import { apiRequest, consumeWorkspaceTourRequest } from '@/lib/apiClient';
 import { Sidebar } from './Sidebar';
 
 interface AppShellProps {
@@ -25,20 +26,30 @@ export function AppShell({
 }: AppShellProps) {
   const { theme, toggleTheme } = useTheme();
   const [tourOpen, setTourOpen] = useState(false);
+  const [tourInitialStep, setTourInitialStep] = useState(0);
 
-  // Auto-launch the onboarding tour once per role on first visit (or when replayed from Settings)
   useEffect(() => {
-    try {
-      const seen = window.localStorage.getItem(getTourStorageKey(user.role));
-      if (!seen) {
-        const timer = window.setTimeout(() => setTourOpen(true), 450);
-        return () => window.clearTimeout(timer);
-      }
-    } catch {
-      // ignore storage errors
+    const request = consumeWorkspaceTourRequest(user.id);
+    if (!request) return;
+    setTourInitialStep(request.stepIndex);
+    if (request.force) {
+      setTourOpen(true);
+      return;
     }
-    return undefined;
-  }, [user.role]);
+
+    let active = true;
+    apiRequest<{ settings: { automatic_tour_enabled: boolean } }>('/users/me/settings')
+      .then(({ settings }) => {
+        if (active && settings.automatic_tour_enabled) setTourOpen(true);
+      })
+      .catch((error: unknown) => {
+        console.error('Unable to load the workspace tour preference.', error);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user.id]);
 
   return (
     <div className="flex min-h-screen flex-col bg-resolvedesk-cloud text-resolvedesk-navy transition-colors dark:bg-dark-canvas dark:text-slate-100 md:flex-row">
@@ -88,7 +99,14 @@ export function AppShell({
         <div className="mx-auto max-w-7xl px-6 py-6">{children}</div>
       </main>
 
-      <GuidedTour role={user.role} open={tourOpen} onClose={() => setTourOpen(false)} />
+      <GuidedTour
+        key={`${user.id}:${tourInitialStep}`}
+        role={user.role}
+        userId={user.id}
+        open={tourOpen}
+        initialStepIndex={tourInitialStep}
+        onClose={() => setTourOpen(false)}
+      />
     </div>
   );
 }
