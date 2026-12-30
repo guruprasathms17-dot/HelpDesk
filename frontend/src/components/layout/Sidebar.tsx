@@ -10,7 +10,7 @@ interface SidebarProps {
   onLogout: () => void;
 }
 
-function NavIcon({ name }: { name: 'tickets' | 'new' | 'dashboard' | 'users' }) {
+function NavIcon({ name }: { name: 'tickets' | 'new' | 'dashboard' | 'users' | 'settings' }) {
   if (name === 'new') {
     return (
       <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -37,6 +37,14 @@ function NavIcon({ name }: { name: 'tickets' | 'new' | 'dashboard' | 'users' }) 
       </svg>
     );
   }
+  if (name === 'settings') {
+    return (
+      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <circle cx="12" cy="12" r="3" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      </svg>
+    );
+  }
   return (
     <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path strokeLinecap="round" strokeLinejoin="round" d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7z" />
@@ -57,13 +65,14 @@ export function Sidebar({ user, onLogout }: SidebarProps) {
   const links: Array<{
     href: string;
     label: string;
-    icon: 'tickets' | 'new' | 'dashboard' | 'users';
+    icon: 'tickets' | 'new' | 'dashboard' | 'users' | 'settings';
     tourId?: string;
   }> =
     user.role === 'customer'
       ? [
           { href: '/customer', label: 'My Tickets', icon: 'tickets', tourId: 'nav-customer' },
           { href: '/customer/new', label: 'New Ticket', icon: 'new', tourId: 'new-ticket' },
+          { href: '/settings', label: 'Settings', icon: 'settings', tourId: 'nav-settings' },
         ]
       : [
           {
@@ -82,6 +91,7 @@ export function Sidebar({ user, onLogout }: SidebarProps) {
                 },
               ]
             : []),
+          { href: '/settings', label: 'Settings', icon: 'settings', tourId: 'nav-settings' },
         ];
 
   return (
@@ -120,7 +130,10 @@ export function Sidebar({ user, onLogout }: SidebarProps) {
       </nav>
 
       <div className="border-t border-resolvedesk-border px-4 py-4 dark:border-dark-border">
-        <div className="mb-3 rounded-xl border border-resolvedesk-border bg-resolvedesk-cloud/70 p-3 dark:border-dark-border dark:bg-dark-elevated">
+        <Link
+          href="/settings"
+          className="mb-3 block rounded-xl border border-resolvedesk-border bg-resolvedesk-cloud/70 p-3 transition-colors hover:border-resolvedesk-sky/50 dark:border-dark-border dark:bg-dark-elevated dark:hover:border-sky-800"
+        >
           <p className="truncate text-sm font-semibold text-resolvedesk-navy dark:text-white">
             {user.full_name}
           </p>
@@ -130,7 +143,7 @@ export function Sidebar({ user, onLogout }: SidebarProps) {
           <span className="mt-2 inline-block rounded-full bg-resolvedesk-sky-bg px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-resolvedesk-sky-text dark:bg-sky-950/80 dark:text-sky-300">
             {user.role}
           </span>
-        </div>
+        </Link>
         <button
           type="button"
           onClick={onLogout}

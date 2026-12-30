@@ -26,7 +26,7 @@ export function AppShell({
   const { theme, toggleTheme } = useTheme();
   const [tourOpen, setTourOpen] = useState(false);
 
-  // Auto-launch the onboarding tour once per role on first visit
+  // Auto-launch the onboarding tour once per role on first visit (or when replayed from Settings)
   useEffect(() => {
     try {
       const seen = window.localStorage.getItem(getTourStorageKey(user.role));
@@ -58,18 +58,6 @@ export function AppShell({
 
           <div className="flex flex-wrap items-center gap-2">
             {actions}
-
-            <button
-              type="button"
-              onClick={() => setTourOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-resolvedesk-border bg-white px-3 py-1.5 text-xs font-semibold text-resolvedesk-navy transition-colors hover:bg-resolvedesk-cloud dark:border-dark-border dark:bg-dark-elevated dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              <svg className="h-3.5 w-3.5 text-resolvedesk-sky" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="10" />
-                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
-              </svg>
-              Take Tour
-            </button>
 
             <button
               type="button"
