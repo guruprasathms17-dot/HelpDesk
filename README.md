@@ -75,7 +75,7 @@ npm run dev
 Open `http://localhost:3000` in your browser.
 
 ## Demo Accounts
-All seeded accounts share the development password **`Password123!`**:
+All seeded accounts share the development password **`Guru@2007`**:
 
 | Role | Name | Email |
 | --- | --- | --- |
